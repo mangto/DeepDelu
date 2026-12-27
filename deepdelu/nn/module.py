@@ -1,8 +1,10 @@
 """Autograd parameters, module trees and weights-only checkpoints."""
 
+from contextlib import contextmanager
+
 import numpy as np
 
-from deepdelu.engine.tensor import Tensor
+from deepdelu.engine.tensor import Tensor, no_grad
 
 
 class Parameter(Tensor):
@@ -79,6 +81,18 @@ class Module:
 
     def eval(self):
         return self.train(False)
+
+    @contextmanager
+    def inference(self):
+        """Disable recording and temporarily set every nested module to eval."""
+        modes = [(module, module.training) for module in self.modules()]
+        try:
+            self.eval()
+            with no_grad():
+                yield self
+        finally:
+            for module, training in modes:
+                module.training = training
 
     def zero_grad(self):
         for p in self.parameters():

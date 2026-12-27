@@ -10,6 +10,7 @@ from deepdelu.engine.network import network
 from deepdelu.optimizers import Adam, AdamW, SGD
 from deepdelu import nn
 from deepdelu.gpt import GPT, CharTokenizer
+from deepdelu.vae import VAE, vae_loss
 
 __all__ = [
     'research'
