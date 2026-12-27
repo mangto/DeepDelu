@@ -9,6 +9,7 @@ from deepdelu.engine import layer
 from deepdelu.engine.network import network
 from deepdelu.optimizers import Adam, AdamW, SGD
 from deepdelu import nn
+from deepdelu.gpt import GPT, CharTokenizer
 
 __all__ = [
     'research'

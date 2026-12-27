@@ -317,7 +317,7 @@ class Tensor:
         return _result(value, (self, lambda g: g * value * (1 - value)))
 
     def softmax(self, axis=-1):
-        x = self._data
+        x = self._data.astype(float, copy=False)
         ex = np.exp(x - x.max(axis=axis, keepdims=True))
         p = ex / ex.sum(axis=axis, keepdims=True)
         return _result(p, (self, lambda g: p * (g - (g * p).sum(axis=axis, keepdims=True))))
@@ -327,7 +327,7 @@ class Tensor:
         return 0.5 * self * (1 + (np.sqrt(2 / np.pi) * (self + 0.044715 * self**3)).tanh())
 
     def log_softmax(self, axis=-1):
-        x = self._data
+        x = self._data.astype(float, copy=False)
         shifted = x - x.max(axis=axis, keepdims=True)
         y = shifted - np.log(np.exp(shifted).sum(axis=axis, keepdims=True))
         return _result(y, (self, lambda g: g - np.exp(y) * g.sum(axis=axis, keepdims=True)))

@@ -95,6 +95,11 @@ class Modules(unittest.TestCase):
             state[name] = p.data
             np.testing.assert_allclose(p.grad, expected, atol=1e-7)
 
+    def test_integer_logits_do_not_overflow(self):
+        scores = np.array([[127, -128]], dtype=np.int8)
+        self.assertAlmostEqual(nn.cross_entropy(scores, [1]).item(), 255.)
+        np.testing.assert_allclose(dd.Tensor(scores).softmax().data, [[1., 0.]], atol=1e-12)
+
     def test_stable_logits_and_ignored_targets(self):
         x = dd.Tensor([[[1000., -1000.], [-800., 800.]]], True)
         with np.errstate(over="raise", invalid="raise"):
