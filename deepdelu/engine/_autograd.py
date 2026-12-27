@@ -26,7 +26,10 @@ def _topological_order(root):
         elif id(node) not in seen:
             seen.add(id(node))
             stack.append((node, True))
-            stack.extend((parent, False) for parent, _ in node._edges)
+            for parent, _, version in node._edges:
+                if parent._version != version:
+                    raise RuntimeError("Parameter changed after forward. Run forward again.")
+                stack.append((parent, False))
     return reversed(order)
 
 
@@ -40,7 +43,7 @@ def backward(root, seed):
             node.grad = np.array(grad, copy=True)
         else:
             node.grad += grad
-        for parent, pullback in node._edges:
+        for parent, pullback, _ in node._edges:
             contribution = _unbroadcast(pullback(grad), parent.shape)
             key = id(parent)
             if key in pending:

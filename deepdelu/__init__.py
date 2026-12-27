@@ -3,11 +3,12 @@ from pathlib import Path
 
 from deepdelu import research
 from deepdelu.utils import *
-from deepdelu.engine.tensor import Tensor
+from deepdelu.engine.tensor import Tensor, no_grad
 from deepdelu.engine.ahocorasick import *
 from deepdelu.engine import layer
 from deepdelu.engine.network import network
-from deepdelu.optimizers import Adam, SGD
+from deepdelu.optimizers import Adam, AdamW, SGD
+from deepdelu import nn
 
 __all__ = [
     'research'

@@ -1,9 +1,24 @@
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
 
 import numpy as np
 
 from deepdelu.engine import _autograd
 from deepdelu.utils.activation_functions import sigmoid
+
+
+_recording = ContextVar("deepdelu_recording", default=True)
+
+
+@contextmanager
+def no_grad():
+    """Temporarily disable graph recording without changing training mode."""
+    token = _recording.set(False)
+    try:
+        yield
+    finally:
+        _recording.reset(token)
 
 
 def _tracked(value):
@@ -23,13 +38,15 @@ def _real_array(value):
 
 def _operands(a, b):
     """Save mutable constants at forward time only if backward will need them."""
-    if not (_tracked(a) or _tracked(b)):
+    if not _recording.get() or not (_tracked(a) or _tracked(b)):
         return _value(a), _value(b)
     return tuple(x._data if _tracked(x) else _real_array(x) for x in (a, b))
 
 
 def _result(data, *edges):
-    parents = tuple((node, fn) for node, fn in edges if _tracked(node))
+    if not _recording.get():
+        return Tensor(data)
+    parents = tuple((node, fn, node._version) for node, fn in edges if _tracked(node))
     result = Tensor(data, requires_grad=bool(parents))
     result._edges = parents
     return result
@@ -39,6 +56,7 @@ class Tensor:
     """NumPy tensor with optional first-order reverse-mode differentiation."""
 
     __array_priority__ = 1000
+    _version = 0
 
     def __init__(self, data, requires_grad=False):
         if _tracked(data):
@@ -303,3 +321,13 @@ class Tensor:
         ex = np.exp(x - x.max(axis=axis, keepdims=True))
         p = ex / ex.sum(axis=axis, keepdims=True)
         return _result(p, (self, lambda g: p * (g - (g * p).sum(axis=axis, keepdims=True))))
+
+    def gelu(self):
+        """Tanh approximation of the Gaussian error linear unit."""
+        return 0.5 * self * (1 + (np.sqrt(2 / np.pi) * (self + 0.044715 * self**3)).tanh())
+
+    def log_softmax(self, axis=-1):
+        x = self._data
+        shifted = x - x.max(axis=axis, keepdims=True)
+        y = shifted - np.log(np.exp(shifted).sum(axis=axis, keepdims=True))
+        return _result(y, (self, lambda g: g - np.exp(y) * g.sum(axis=axis, keepdims=True)))
