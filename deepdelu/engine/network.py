@@ -1,5 +1,9 @@
 import numpy as np
-from tqdm import tqdm
+
+try:
+    from tqdm import tqdm
+except ModuleNotFoundError:
+    tqdm = None
 
 from deepdelu.optimizers import Optimizer
 from deepdelu.utils.functions import save_model
@@ -13,7 +17,10 @@ def _batches(x, y, batch_size, show_progress):
     if len(x) != len(y) or not len(x):
         raise ValueError("Expected the same nonzero number of inputs and targets.")
 
-    for start in tqdm(range(0, len(x), batch_size), disable=not show_progress):
+    starts = range(0, len(x), batch_size)
+    if show_progress and tqdm is not None:
+        starts = tqdm(starts)
+    for start in starts:
         # Keep vector inputs for legacy layers, losses and schedulers.
         stop = min(start + batch_size, len(x))
         index = start if batch_size == 1 else slice(start, stop)

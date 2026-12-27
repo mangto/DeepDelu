@@ -11,6 +11,7 @@ from deepdelu.optimizers import Adam, AdamW, SGD
 from deepdelu import nn
 from deepdelu.gpt import GPT, CharTokenizer
 from deepdelu.vae import VAE, vae_loss
+from deepdelu.diffusion import DDPM, UNet
 
 __all__ = [
     'research'

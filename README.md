@@ -46,7 +46,19 @@ print(tok.decode(result))
   가중치와 함께 별도로 보관하세요. 이 예제는 짧은 문장의 학습을 검증합니다.
   CPU·NumPy 기반이며 어텐션 메모리는 길이의 제곱에 비례합니다. GPU와 KV 캐시는 지원하지 않습니다.
 
-이미지 생성 기능은 [다음 단계 설계 체크리스트](docs/image-generation.md)에 정리했습니다.
+## 이미지 생성 · VAE와 DDPM
+
+```sh
+python -m pip install -r deepdelu/requirements.txt
+python -m examples.tiny_vae --output vae.pgm
+python -m examples.tiny_ddpm --output ddpm.pgm
+```
+
+두 예제는 외부 데이터 없이 16×16 도형 네 개로 학습하고 각각 새 샘플 네 장을 저장합니다.
+`dd.VAE`는 잠재값에서 복원하고, `dd.DDPM`은 시간 조건부 `dd.UNet`으로 잡음을 제거합니다.
+이미지 모양은 `(배치, 채널, 높이, 너비)`, 픽셀 범위는 `[-1, 1]`입니다.
+[사용법, NPZ 복원, CPU 측정 결과와 한계](docs/image-generation.md)를 참고하세요.
+기존 수동 학습의 진행 막대가 필요하면 `python -m pip install tqdm`을 실행하세요.
 
 ## 자동미분 신경망 모듈
 

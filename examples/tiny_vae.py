@@ -8,7 +8,7 @@ from deepdelu import AdamW, VAE, vae_loss
 from ._images import save_strip, shapes
 
 
-def train(steps=80):
+def train(steps=160):
     x = shapes()
     model = VAE(seed=7)
     opt = AdamW(model.parameters(), lr=0.005)
@@ -21,7 +21,7 @@ def train(steps=80):
     initial = reconstruction_error()
     for _ in range(steps):
         opt.zero_grad()
-        loss = vae_loss(x, *model(x))
+        loss = vae_loss(x, *model(x), beta=0.02)
         loss.backward()
         opt.step()
     return model, initial, reconstruction_error()
