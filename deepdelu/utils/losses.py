@@ -1,56 +1,37 @@
 import numpy as np
 
-def MSE(y_true: np.ndarray, y_pred: np.ndarray,derivative:bool=False) -> float:
-    '''
-    Calculate the Mean Squared Error (MSE) between true and predicted values.
 
-    Parameters:
-    y_true (np.ndarray): True values.
-    y_pred (numpy.ndarray): Predicted values.
-
-    Returns:
-    float: Mean Squared Error.
-    '''
-
-    y_true = np.array(y_true)
-    y_pred = np.array(y_pred)
-    
-    if (y_true.shape != y_pred.shape):
+def _pair(y_true, y_pred):
+    y_true = np.asarray(y_true, dtype=float)
+    y_pred = np.asarray(y_pred, dtype=float)
+    if y_true.shape != y_pred.shape:
         raise ValueError("Shapes of y_true and y_pred must match.")
-    
-    mse: float
+    if not y_true.size:
+        raise ValueError("Loss requires at least one value.")
+    return y_true, y_pred
 
-    if (not derivative):
-        mse = np.mean((y_true - y_pred) ** 2)
-    else:
-        mse = -2 * (y_true - y_pred) / len(y_true)
 
-    return mse
-    
-def CategoricalCrossEntropy(y_true:np.ndarray, y_pred:np.ndarray,
-                            derivative:bool=False) -> float:
+def MSE(y_true: np.ndarray, y_pred: np.ndarray, derivative: bool = False):
+    """Mean squared error over all elements, or its gradient."""
+    y_true, y_pred = _pair(y_true, y_pred)
+    diff = y_pred - y_true
+    return 2 * diff / diff.size if derivative else np.mean(diff ** 2)
+
+
+def CategoricalCrossEntropy(y_true: np.ndarray, y_pred: np.ndarray,
+                            derivative: bool = False):
+    """Mean cross-entropy per example; classes occupy the last axis.
+
+    A single probability vector is one example (not a batch of classes).
+    The gradient matches the same epsilon-stabilized forward expression.
     """
-    Calculate the categorical cross-entropy loss.
-
-    Parameters:
-    y_true (np.ndarray): True labels, one-hot encoded.
-    y_pred (np.ndarray): Predicted probabilities.
-
-    Returns:
-    float: Categorical cross-entropy loss.
-    """
-
-    y_true = np.array(y_true)
-    y_pred = np.array(y_pred)
-
-    if (y_true.shape != y_pred.shape):
-        raise ValueError("Shapes of y_true and y_pred must match.")
-    
-    cce: float
-
-    if (not derivative):
-        cce = -1/len(y_true) * np.sum(np.sum(y_true * np.log(y_pred+1e-15)))
-    else:
-        cce = -y_true/y_pred + (1-y_true)/(1-y_pred)
-
-    return cce
+    y_true, y_pred = _pair(y_true, y_pred)
+    if y_pred.ndim == 0:
+        raise ValueError("Categorical cross-entropy needs a class axis.")
+    if not np.all(np.isfinite(y_pred)) or np.any((y_pred < 0) | (y_pred > 1)):
+        raise ValueError("Predictions must be finite probabilities in [0, 1].")
+    n = y_pred.size // y_pred.shape[-1]
+    safe = y_pred + 1e-15
+    if derivative:
+        return -y_true / safe / n
+    return -np.sum(y_true * np.log(safe)) / n

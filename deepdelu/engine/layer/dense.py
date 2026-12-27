@@ -52,12 +52,12 @@ class dense:
     def backward(self, **kwargs) -> np.ndarray:
 
         loss = kwargs.get('loss', 0)
-        grad = loss * self.acfunc(self.raw, True)
+        grad = activation_backward(self.acfunc, self.raw, loss)
 
         self.dweights = grad[:, np.newaxis] * self.previous
         self.dbiases = grad
 
-        grad = np.sum(grad * self.weights.T, axis=1)
+        grad = self.weights.T @ grad
 
         return grad
     

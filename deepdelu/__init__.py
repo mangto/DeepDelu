@@ -16,7 +16,7 @@ __all__ = [
 
 path = Path(__file__).parent.absolute()
 
-with open(str(path)+"\\greeting.txt", "r", encoding="utf8") as file:
+with open(path / "greeting.txt", "r", encoding="utf8") as file:
     __greeting__ = file.read()
 
 print(__greeting__)

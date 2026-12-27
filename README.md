@@ -44,3 +44,23 @@ research 모델들은 모두 ``.forward()``와 ``.backpropagation()``으로 학�
 - ``deepdelu.linalg.cosine_similiarity(arr1: np.ndarray, arr2: np.ndarray, p: float = 2.) -> float``
 
 [notion]: https://youthful-kitty-d5e.notion.site/Deep-Delu-Project-155024e556964259b5d5cf5c385dcc93?pvs=4
+
+## Regression tests
+
+```sh
+python -m pip install -r deepdelu/requirements.txt
+python -m unittest discover -s tests -v
+```
+
+Tests cover finite-difference gradients, multi-output research networks,
+stable softmax, Tensor arithmetic and a small end-to-end classification run.
+
+### Gradient API notes
+- `softmax(x, derivative=True)` returns the full Jacobian (last two axes),
+  rather than only the diagonal. For backpropagation use
+  `activation_backward(softmax, x, upstream)`, which avoids that allocation.
+- Categorical cross-entropy sums across the last (class) axis and averages
+  over examples; MSE averages over all elements.
+- Min-max normalization differentiates through its extrema; for constant
+  inputs it uses a zero subgradient. Flatten restores the original shape
+  in backpropagation.

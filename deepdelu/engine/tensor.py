@@ -1,107 +1,95 @@
 import numpy as np
 
+
 class Tensor:
-    def __init__(self, data:any) -> None:
+    """Lightweight NumPy-backed educational tensor (no autograd yet)."""
 
-        if type(data) == Tensor: data = data.data
-        self.data = np.array(data)
-        self.index = 0
+    __array_priority__ = 1000
 
-        pass
+    def __init__(self, data) -> None:
+        self.data = np.array(self._unwrap(data))
+
+    @staticmethod
+    def _unwrap(value):
+        return value.data if isinstance(value, Tensor) else value
+
+    def __array__(self, dtype=None, copy=None):
+        result = np.asarray(self.data, dtype=dtype)
+        if copy is False and result is not self.data:
+            raise ValueError("A copy is required for the requested dtype.")
+        return result.copy() if copy else result
 
     def __eq__(self, value: object) -> bool:
-        return (type(value) == Tensor and self.data == value.data).all()
-    
+        return isinstance(value, Tensor) and np.array_equal(self.data, value.data)
+
     def __str__(self) -> str:
-        return f"Tensor({str(self.data)})"
-    
-    def __repr__(self) -> str:
-        return f"Tensor({str(self.data)})"
-    
+        return f"Tensor({self.data})"
+
+    __repr__ = __str__
+
     def __sizeof__(self) -> int:
-        return self.data.size
-    
-    def __getattr__(self, name: str) -> np.ndarray:
-        return getattr(self.data, name)
-    
-    def __getitem__(self, item) -> any:
+        return object.__sizeof__(self) + self.data.nbytes
+
+    def __getattr__(self, name: str):
+        return getattr(object.__getattribute__(self, "data"), name)
+
+    def __getitem__(self, item):
         return self.data[item]
-    
+
     def __iter__(self):
-        return self
-    
-    
-    def __add__(self, value):
-        return Tensor(self.data + value)
+        return iter(self.data)
 
-    def __sub__(self, value):
-        return Tensor(self.data - value)
-
-    def __mul__(self, value):
-        return Tensor(self.data * value)
-
-    def __truediv__(self, value):
-        return Tensor(self.data / value)
-    
-    def __div__(self, value):
-        return Tensor(self.data / value)
-    
-    def __mod__(self, value):
-        return Tensor(self.data % value)
-    
-    def __floordiv__(self, value):
-        return Tensor(self.data // value)
-    
-    def __pow__(self, value):
-        return Tensor(self.data ** value)
-    
-    def __matmul__(self, value):
-        return Tensor(self.data @ value)
-    
-    
-    def __radd__(self, value):
-        return Tensor(self.data + value)
-
-    def __rsub__(self, value):
-        return Tensor(self.data - value)
-
-    def __rmul__(self, value):
-        return Tensor(self.data * value)
-
-    def __rtruediv__(self, value):
-        return Tensor(value / self.data)
-    
-    def __rdiv__(self, value):
-        return Tensor(value / self.data)
-    
-    def __mod__(self, value):
-        return Tensor(value % self.data)
-    
-    def __floordiv__(self, value):
-        return Tensor(value // self.data)
-    
-    def __pow__(self, value):
-        return Tensor(value ** self.data)
-    
-    def __rmatmul__(self, value):
-        return Tensor(value @ self.data)
-    
-    
-    def __iter__(self):
-        self.index = 0
-        return self
-    
-    def __next__(self) -> float:
-        if (self.index < len(self.data)):
-            data = self.data[self.index]
-            self.index += 1
-            return data
-        else:
-            raise StopIteration
-        
     def __len__(self) -> int:
         return len(self.data)
-    
-    def append(self, value: float) -> None:
-        self.data = np.append(self.data, value)
-        return
+
+    def __add__(self, value):
+        return Tensor(self.data + self._unwrap(value))
+
+    def __sub__(self, value):
+        return Tensor(self.data - self._unwrap(value))
+
+    def __mul__(self, value):
+        return Tensor(self.data * self._unwrap(value))
+
+    def __truediv__(self, value):
+        return Tensor(self.data / self._unwrap(value))
+
+    __div__ = __truediv__
+
+    def __mod__(self, value):
+        return Tensor(self.data % self._unwrap(value))
+
+    def __floordiv__(self, value):
+        return Tensor(self.data // self._unwrap(value))
+
+    def __pow__(self, value):
+        return Tensor(self.data ** self._unwrap(value))
+
+    def __matmul__(self, value):
+        return Tensor(self.data @ self._unwrap(value))
+
+    __radd__ = __add__
+    __rmul__ = __mul__
+
+    def __rsub__(self, value):
+        return Tensor(self._unwrap(value) - self.data)
+
+    def __rtruediv__(self, value):
+        return Tensor(self._unwrap(value) / self.data)
+
+    __rdiv__ = __rtruediv__
+
+    def __rmod__(self, value):
+        return Tensor(self._unwrap(value) % self.data)
+
+    def __rfloordiv__(self, value):
+        return Tensor(self._unwrap(value) // self.data)
+
+    def __rpow__(self, value):
+        return Tensor(self._unwrap(value) ** self.data)
+
+    def __rmatmul__(self, value):
+        return Tensor(self._unwrap(value) @ self.data)
+
+    def append(self, value) -> None:
+        self.data = np.append(self.data, self._unwrap(value))

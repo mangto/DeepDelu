@@ -68,15 +68,13 @@ class network:
         target = np.array(target)
         
         cost = target - self.activation[-1]
-        delta = cost * self.acfunc(self.pure[-1], True)
+        delta = activation_backward(self.acfunc, self.pure[-1], cost)
         weights = deepcopy(self.weights)
         
         self.biases[-1] += delta * lrate
         self.weights[-1] += np.outer(delta, self.activation[-2]) * lrate
         
-        delta = np.outer(delta, self.acfunc(self.pure[-2], True))
-        delta = np.sum(delta, axis=0) * weights[-1]
-        delta = np.sum(delta, axis=0)
+        delta = activation_backward(self.acfunc, self.pure[-2], weights[-1].T @ delta)
         
         self.biases[-2] += delta * lrate
         self.weights[-2] += np.outer(delta, self.activation[-3]) * lrate
