@@ -45,6 +45,68 @@ research 모델들은 모두 ``.forward()``와 ``.backpropagation()``으로 학�
 
 [notion]: https://youthful-kitty-d5e.notion.site/Deep-Delu-Project-155024e556964259b5d5cf5c385dcc93?pvs=4
 
+## 미니배치 학습
+
+저장소 루트에서 `python test.py`를 실행하면 XOR를 학습한 뒤 `0 1`처럼 두 비트를 입력해 예측값을 확인할 수 있습니다.
+
+```python
+import numpy as np
+import deepdelu as dd
+
+np.random.seed(7)
+x, y = dd.datasets.unzip(dd.datasets.XOR)
+model = dd.network()
+model.add_layer(
+    dd.layer.dense(8, dd.tanh, InputShape=2, initializer="xavier"),
+    dd.layer.dense(1, dd.sigmoid, initializer="xavier"),
+)
+model.compile(optimizer=dd.Adam(lr=0.05))
+model.train(x, y, epoch=300, batch_size=4, ShowLoss=False, SaveModel=False)
+loss, accuracy = model.evaluate(x, y, batch_size=4)
+print(model([0, 1]))  # (1,)
+print(model(x))       # (4, 1)
+```
+
+### 입력과 손실
+
+- Dense는 한 샘플 `(features,)` 또는 여러 샘플 `(batch, features)`을 받습니다.
+  출력과 정답의 마지막 축은 출력 뉴런입니다. 이진 분류의 정답은 `(N, 1)` 또는 `(N,)`으로 전달합니다.
+- `train`과 `evaluate`는 기본값 `batch_size=1`에서 한 번에 벡터 하나를 처리합니다.
+  배치 크기를 늘리면 입력 순서를 유지하고 마지막에 남은 샘플도 처리합니다.
+- 이미지의 경우 `dd.layer.flatten((28, 28))`에 샘플 하나의 모양을 지정하면
+  `(28, 28)`은 `(784,)`로, `(B, 28, 28)`은 `(B, 784)`로 변환됩니다.
+  `dd.layer.normalize(784)`는 샘플마다 최솟값과 최댓값을 구합니다.
+  역전파에서는 동률인 극값에 미분값을 균등 분배하고 상수 샘플의 미분값은 0으로 둡니다.
+- 기본 MSE는 전체 원소의 평균을 구합니다. 다중 클래스 분류에는 마지막 층에
+  `dd.softmax`를 쓰고 `compile(loss=dd.losses.CategoricalCrossEntropy, optimizer=dd.SGD(lr=0.1))`로
+  설정합니다. 이 손실은 클래스 축을 합산하고 샘플 수로 나눕니다.
+  사용자 정의 손실도 배치 평균과 그 미분값을 반환해야 합니다.
+  Dense는 가중치 `(out, in)`와 편향 `(out,)`의 그래디언트를 구할 때 다시 평균을 내지 않습니다.
+- 학습 화면과 `evaluate`의 손실은 기존처럼 샘플별 손실의 **합계**입니다.
+  평균이 필요하면 샘플 수로 나누세요. 정확도는 단일 출력에서 0.5 이상을 1로,
+  다중 출력에서 마지막 축의 `argmax`를 클래스로 봅니다. 회귀에는 손실을 사용하세요.
+
+### 초기화와 옵티마이저
+
+Dense는 가중치를 아래 구간에서 균등하게 뽑고 편향은 0으로 초기화합니다.
+`fan_in`과 `fan_out`은 각각 입력과 출력 뉴런 수입니다.
+
+| `initializer` | 균등분포 범위 | 용도 |
+| --- | --- | --- |
+| `"legacy"` (기본값) | ±1 / fan_in | 기존 모델과 동일한 설정 |
+| `"xavier"` | ±√(6 / (fan_in + fan_out)) | tanh, sigmoid |
+| `"he"` | ±√(6 / fan_in) | ReLU |
+
+- `optimizer`를 생략하면 `dd.network(lrate=...)`의 학습률로 경사하강을 수행합니다.
+  인자 없이 학습률을 반환하는 기존 스케줄러도 `compile(optimizer=schedule)`로 사용할 수 있습니다.
+  스케줄러 호출과 파라미터 갱신은 배치당 한 번입니다.
+- `dd.SGD(lr=0.01)`와 `dd.Adam(lr=0.001, beta1=0.9, beta2=0.999, epsilon=1e-8)`은
+  각자 지정한 학습률을 사용합니다. SGD는 상태를 저장하지 않습니다.
+  Adam은 Dense의 가중치와 편향마다 1차·2차 모멘트를 저장하고 배치별 단계 수로 편향을 보정합니다.
+- 모델마다 별도 옵티마이저 인스턴스를 사용하세요. `train`을 이어서 호출하거나
+  `dd.save_model`과 `dd.load_model`로 저장하고 불러오면 학습 상태가 유지됩니다.
+  `compile`을 다시 호출하면 파라미터와 옵티마이저 상태가 초기화됩니다.
+
 ## Regression tests
 
 ```sh

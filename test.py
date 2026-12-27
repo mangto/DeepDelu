@@ -1,27 +1,30 @@
-import deepdelu, time
+"""Train an XOR classifier and try it interactively."""
 
-network = deepdelu.research.MoreComplexNN([2, 5, 1], deepdelu.tanh)
-dataset = deepdelu.datasets.XOR
-STEP = 1000
-EPOCH = 100000
+import numpy as np
+import deepdelu as dd
 
-s = time.time()
-for epoch in range(EPOCH):
-    c = 0
-    for x, y in dataset:
-        network.forward(x)
-        c += deepdelu.numpy.sum(network.backpropagation(y, lrate=0.1))
-    if (epoch%STEP == 0):
-        print(f"epoch: {epoch}, cost: {round(c, 6)}, epoch/s: {round(STEP/(time.time()-s),2)}")
-        s=time.time()
 
-possible = "0 0 1 1 0"
+def train_xor():
+    np.random.seed(7)
+    x, y = dd.datasets.unzip(dd.datasets.XOR)
+    model = dd.network()
+    model.add_layer(
+        dd.layer.dense(8, dd.tanh, InputShape=2, initializer="xavier"),
+        dd.layer.dense(1, dd.sigmoid, initializer="xavier"),
+    )
+    if not model.compile(optimizer=dd.Adam(lr=0.05)):
+        raise RuntimeError("Failed to compile the XOR model.")
+    model.train(x, y, epoch=300, batch_size=4, ShowLoss=False, SaveModel=False)
+    model.evaluate(x, y, batch_size=4)
+    return model
 
-while __name__ == "__main__":
-    try:
-        user = input("type two binary > ")
-        if (user not in possible or len(user) != 3): continue
-        x = [int(user[0]), int(user[2])]
-        print(network(x))
-    except EOFError:
-        break
+
+if __name__ == "__main__":
+    network = train_xor()
+    while True:
+        try:
+            bits = input("type two binary > ").split()
+        except EOFError:
+            break
+        if len(bits) == 2 and all(bit in ("0", "1") for bit in bits):
+            print(network([int(bit) for bit in bits]))

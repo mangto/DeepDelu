@@ -7,6 +7,7 @@ from deepdelu.engine.tensor import Tensor
 from deepdelu.engine.ahocorasick import *
 from deepdelu.engine import layer
 from deepdelu.engine.network import network
+from deepdelu.optimizers import Adam, SGD
 
 __all__ = [
     'research'
